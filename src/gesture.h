@@ -74,6 +74,9 @@ typedef struct _MM_GESTURE {
     LONGLONG  LastMoveMs;
     LONGLONG  LastInertiaMs;
     BOOLEAN   InertiaActive;
+    UCHAR     NavPulse;
+    LONG      SwipeStartX;
+    LONGLONG  SwipeStartMs;
 } MM_GESTURE;
 
 void MmSettingsDefaults(MM_SETTINGS *s);
