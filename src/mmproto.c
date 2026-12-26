@@ -146,7 +146,7 @@ ULONG MmBuildEnablePacket(MM_MODEL model, UCHAR *buffer, ULONG bufferLength)
 }
 
 /*
- * Virtual mouse: report 1 = buttons(3) + X/Y + wheel + AC Pan (all 16-bit relative).
+ * Virtual mouse: report 1 = buttons(5) + X/Y + wheel + AC Pan (all 16-bit relative).
  * Wheel and Pan each sit in their own logical collection together with a
  * Resolution Multiplier feature (physical 1..120). Windows sets the multiplier,
  * turning on high-resolution (smooth) scrolling for both axes.
@@ -163,13 +163,13 @@ const UCHAR g_MmReportDescriptor[] = {
 
     0x05, 0x09,                 /*       Usage Page (Button) */
     0x19, 0x01,                 /*       Usage Minimum (1) */
-    0x29, 0x03,                 /*       Usage Maximum (3) */
+    0x29, 0x05,                 /*       Usage Maximum (5) */
     0x15, 0x00,                 /*       Logical Minimum (0) */
     0x25, 0x01,                 /*       Logical Maximum (1) */
     0x75, 0x01,                 /*       Report Size (1) */
-    0x95, 0x03,                 /*       Report Count (3) */
+    0x95, 0x05,                 /*       Report Count (5) */
     0x81, 0x02,                 /*       Input (Data,Var,Abs) */
-    0x75, 0x05,                 /*       Report Size (5) */
+    0x75, 0x03,                 /*       Report Size (3) */
     0x95, 0x01,                 /*       Report Count (1) */
     0x81, 0x03,                 /*       Input (Const) */
 
