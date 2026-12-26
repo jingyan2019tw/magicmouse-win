@@ -189,7 +189,7 @@ BOOLEAN MmGestureFrame(MM_GESTURE *g, const MM_SETTINGS *s, LONGLONG nowMs,
             if ((LONG)i == g->ScrollFinger) {
             if (g->Lock == 2 && MM_ABS(t->X - g->SwipeStartX) >= 600 &&
                 (nowMs - g->SwipeStartMs) <= 400) {
-                g->NavPulse = (t->X < g->SwipeStartX) ? 0x08 : 0x10;
+                g->NavPulse = (t->X < g->SwipeStartX) ? 0x10 : 0x08;
                 g->ScrollFinger = -1;
                 MmStopInertia(g);
             } else {
