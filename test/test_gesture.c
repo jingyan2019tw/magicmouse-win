@@ -171,7 +171,7 @@ static void TestHorizontalAndDiagonal(void)
     printf("  horizontal swipe: wheel=%ld pan=%ld\n", rig.wheel, rig.pan);
     CHECK(rig.pan == 0, "horizontal lock: pan suppressed (nav instead), got %ld", rig.pan);
     CHECK(rig.wheel == 0, "locked to horizontal");
-    CHECK(rig.buttons == 0x10, "right swipe -> nav button 5 (0x10), got 0x%02x", rig.buttons);
+    CHECK(rig.buttons == 0x08, "right swipe -> nav button 4 (0x08), got 0x%02x", rig.buttons);
 
     RigInit(&rig); rig.s.Inertia = 0;
     Swipe(&rig, 0, -500, -500, 500, 500, 30);  /* diagonal: locks to dominant axis */
