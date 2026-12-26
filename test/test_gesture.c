@@ -169,13 +169,14 @@ static void TestHorizontalAndDiagonal(void)
     RigInit(&rig); rig.s.Inertia = 0;
     Swipe(&rig, 0, -600, 0, 600, 0, 30);       /* finger moves right */
     printf("  horizontal swipe: wheel=%ld pan=%ld\n", rig.wheel, rig.pan);
-    CHECK(rig.pan < -120, "natural: finger right -> pan left (negative), got %ld", rig.pan);
+    CHECK(rig.pan == 0, "horizontal lock: pan suppressed (nav instead), got %ld", rig.pan);
     CHECK(rig.wheel == 0, "locked to horizontal");
+    CHECK(rig.buttons == 0x10, "right swipe -> nav button 5 (0x10), got 0x%02x", rig.buttons);
 
     RigInit(&rig); rig.s.Inertia = 0;
-    Swipe(&rig, 0, -500, -500, 500, 500, 30);  /* diagonal: both axes */
+    Swipe(&rig, 0, -500, -500, 500, 500, 30);  /* diagonal: locks to dominant axis */
     printf("  diagonal swipe: wheel=%ld pan=%ld\n", rig.wheel, rig.pan);
-    CHECK(rig.wheel > 0 && rig.pan < 0, "2D scroll on a diagonal");
+    CHECK(rig.wheel > 0 && rig.pan == 0, "diagonal locks to dominant axis (vertical), wheel=%ld pan=%ld", rig.wheel, rig.pan);
 
     RigInit(&rig); rig.s.Inertia = 0; rig.s.HorizontalScroll = 0;
     Swipe(&rig, 0, -600, 0, 600, 0, 30);
