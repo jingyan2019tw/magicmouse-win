@@ -75,7 +75,7 @@ static void MmBuildReport(UCHAR out[MM_REPORT_LEN], UCHAR buttons,
     dx = MM_CLAMP(dx, -32767, 32767);
     dy = MM_CLAMP(dy, -32767, 32767);
     out[0] = MM_REPORT_ID;
-    out[1] = buttons & 0x07;
+    out[1] = buttons & 0x1F;
     out[2] = (UCHAR)(dx & 0xFF);
     out[3] = (UCHAR)((dx >> 8) & 0xFF);
     out[4] = (UCHAR)(dy & 0xFF);
@@ -187,8 +187,15 @@ BOOLEAN MmGestureFrame(MM_GESTURE *g, const MM_SETTINGS *s, LONGLONG nowMs,
         if (touches != NULL && t->Active && !t->Seen) {
             t->Active = FALSE;
             if ((LONG)i == g->ScrollFinger) {
+            if (g->Lock == 2 && MM_ABS(t->X - g->SwipeStartX) >= 600 &&
+                (nowMs - g->SwipeStartMs) <= 400) {
+                g->NavPulse = (t->X < g->SwipeStartX) ? 0x08 : 0x10;
+                g->ScrollFinger = -1;
+                MmStopInertia(g);
+            } else {
                 MmEndScroll(g, s, nowMs);
             }
+        }
         }
         if (t->Active) {
             active++;
@@ -249,15 +256,13 @@ BOOLEAN MmGestureFrame(MM_GESTURE *g, const MM_SETTINGS *s, LONGLONG nowMs,
                 LONG ay = MM_ABS(t->Y - t->OriginY);
 
                 g->ScrollFinger = best;
+            g->SwipeStartX = t->OriginX;
+            g->SwipeStartMs = nowMs;
                 g->Lock = 0;
                 if (!s->HorizontalScroll) {
                     g->Lock = 1;
                 } else if (s->AxisLock) {
-                    if (ay >= 2 * ax) {
-                        g->Lock = 1;
-                    } else if (ax >= 2 * ay) {
-                        g->Lock = 2;
-                    }
+                    g->Lock = (ay >= ax) ? 1 : 2;
                 }
                 t->LastX = t->X;
                 t->LastY = t->Y;
@@ -294,7 +299,7 @@ BOOLEAN MmGestureFrame(MM_GESTURE *g, const MM_SETTINGS *s, LONGLONG nowMs,
                 cx = MmUnitsToCountsQ8(s->NaturalScrolling ? -ddx : ddx, s, accelQ8);
 
                 wheel = MmAxisEmit(&g->Wheel, cy, (g->ResMultiplier & MM_RESMULT_WHEEL) != 0);
-                pan   = MmAxisEmit(&g->Pan,   cx, (g->ResMultiplier & MM_RESMULT_PAN) != 0);
+                pan   = (g->Lock == 2) ? 0 : MmAxisEmit(&g->Pan,   cx, (g->ResMultiplier & MM_RESMULT_PAN) != 0);
                 g->LastMoveMs = nowMs;
             }
 
@@ -304,9 +309,11 @@ BOOLEAN MmGestureFrame(MM_GESTURE *g, const MM_SETTINGS *s, LONGLONG nowMs,
         }
     }
 
-    MmBuildReport(out, g->Buttons, dx, dy, wheel, pan);
-    send = (dx != 0 || dy != 0 || wheel != 0 || pan != 0 || g->Buttons != g->LastSentButtons);
-    g->LastSentButtons = g->Buttons;
+    MmBuildReport(out, (UCHAR)(g->Buttons | g->NavPulse), dx, dy, wheel, pan);
+    send = (dx != 0 || dy != 0 || wheel != 0 || pan != 0 ||
+            (g->Buttons | g->NavPulse) != g->LastSentButtons);
+    g->LastSentButtons = (UCHAR)(g->Buttons | g->NavPulse);
+    g->NavPulse = 0;
     return send;
 }
 
