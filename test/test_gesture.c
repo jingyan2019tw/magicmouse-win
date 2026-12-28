@@ -167,7 +167,7 @@ static void TestHorizontalAndDiagonal(void)
 {
     Rig rig;
     RigInit(&rig); rig.s.Inertia = 0;
-    Swipe(&rig, 0, -600, 0, 600, 0, 30);       /* finger moves right */
+    Swipe(&rig, 0, -600, 0, 600, 0, 20);       /* finger moves right */
     printf("  horizontal swipe: wheel=%ld pan=%ld\n", rig.wheel, rig.pan);
     CHECK(rig.pan == 0, "horizontal lock: pan suppressed (nav instead), got %ld", rig.pan);
     CHECK(rig.wheel == 0, "locked to horizontal");
@@ -179,8 +179,36 @@ static void TestHorizontalAndDiagonal(void)
     CHECK(rig.wheel > 0 && rig.pan == 0, "diagonal locks to dominant axis (vertical), wheel=%ld pan=%ld", rig.wheel, rig.pan);
 
     RigInit(&rig); rig.s.Inertia = 0; rig.s.HorizontalScroll = 0;
-    Swipe(&rig, 0, -600, 0, 600, 0, 30);
+    Swipe(&rig, 0, -600, 0, 600, 0, 20);
     CHECK(rig.pan == 0, "horizontal disabled");
+
+    /* Ambiguous diagonal (neither axis twice the other) stays vertical. */
+    RigInit(&rig);
+    rig.s.Inertia = 0;
+    Swipe(&rig, 0, -400, 300, 400, -300, 20);
+    CHECK(rig.wheel > 0 && rig.pan == 0 && rig.buttons == 0,
+          "ambiguous diagonal wheel %ld pan %ld buttons %02x",
+          rig.wheel, rig.pan, rig.buttons);
+
+    /* Fast nav swipe pulses the button, then tick releases it. */
+    RigInit(&rig);
+    rig.s.Inertia = 0;
+    Swipe(&rig, 0, -600, 0, 600, 0, 20);
+    CHECK(rig.buttons == 0x08, "nav pulse buttons %02x", rig.buttons);
+    RunInertia(&rig);
+    CHECK(rig.buttons == 0, "nav release buttons %02x", rig.buttons);
+
+    /* Below the 900-unit nav threshold: no nav pulse. */
+    RigInit(&rig);
+    rig.s.Inertia = 0;
+    Swipe(&rig, 0, -400, 0, 400, 0, 20);
+    CHECK(rig.buttons == 0, "short swipe buttons %02x", rig.buttons);
+
+    /* Nav distance but slower than 300 ms: no nav pulse. */
+    RigInit(&rig);
+    rig.s.Inertia = 0;
+    Swipe(&rig, 0, -600, 0, 600, 0, 40);
+    CHECK(rig.buttons == 0, "slow swipe buttons %02x", rig.buttons);
 }
 
 static void TestRestingFingerAndMM1(void)
