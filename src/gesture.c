@@ -187,8 +187,8 @@ BOOLEAN MmGestureFrame(MM_GESTURE *g, const MM_SETTINGS *s, LONGLONG nowMs,
         if (touches != NULL && t->Active && !t->Seen) {
             t->Active = FALSE;
             if ((LONG)i == g->ScrollFinger) {
-            if (g->Lock == 2 && MM_ABS(t->X - g->SwipeStartX) >= 600 &&
-                (nowMs - g->SwipeStartMs) <= 400) {
+            if (g->Lock == 2 && MM_ABS(t->X - g->SwipeStartX) >= 900 &&
+                (nowMs - g->SwipeStartMs) <= 300) {
                 g->NavPulse = (t->X < g->SwipeStartX) ? 0x10 : 0x08;
                 g->ScrollFinger = -1;
                 MmStopInertia(g);
@@ -262,7 +262,7 @@ BOOLEAN MmGestureFrame(MM_GESTURE *g, const MM_SETTINGS *s, LONGLONG nowMs,
                 if (!s->HorizontalScroll) {
                     g->Lock = 1;
                 } else if (s->AxisLock) {
-                    g->Lock = (ay >= ax) ? 1 : 2;
+                    g->Lock = (ay >= 2 * ax) ? 1 : (ax >= 2 * ay) ? 2 : 1;
                 }
                 t->LastX = t->X;
                 t->LastY = t->Y;
@@ -313,6 +313,13 @@ BOOLEAN MmGestureFrame(MM_GESTURE *g, const MM_SETTINGS *s, LONGLONG nowMs,
     send = (dx != 0 || dy != 0 || wheel != 0 || pan != 0 ||
             (g->Buttons | g->NavPulse) != g->LastSentButtons);
     g->LastSentButtons = (UCHAR)(g->Buttons | g->NavPulse);
+    if (g->NavPulse) {
+        /* Keep the timer alive for one tick so MmGestureTick emits the
+         * nav-button release frame even if no further input arrives. */
+        g->InertiaActive = TRUE;
+        g->Wheel.VelQ8 = 0;
+        g->Pan.VelQ8 = 0;
+    }
     g->NavPulse = 0;
     return send;
 }
@@ -323,8 +330,19 @@ BOOLEAN MmGestureTick(MM_GESTURE *g, const MM_SETTINGS *s, LONGLONG nowMs,
     LONG dt, k, wheel, pan;
 
     (void)s;
-    if (!g->InertiaActive) {
+    if (!g->InertiaActive)
         return FALSE;
+    if (g->LastSentButtons & 0x18) {
+        /* Nav-button release frame: clear buttons 4/5, keep any
+         * physical button still held. */
+        MmBuildReport(out, (UCHAR)(g->LastSentButtons & ~0x18),
+                      0, 0, 0, 0);
+        g->LastSentButtons &= (UCHAR)~0x18;
+        g->LastInertiaMs = nowMs;
+        if (MM_ABS(g->Wheel.VelQ8) < MM_INERTIA_STOP_Q8 &&
+            MM_ABS(g->Pan.VelQ8) < MM_INERTIA_STOP_Q8)
+            MmStopInertia(g);
+        return TRUE;
     }
 
     dt = (LONG)MM_CLAMP(nowMs - g->LastInertiaMs, 0, 50);
