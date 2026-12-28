@@ -185,7 +185,7 @@ static void TestHorizontalAndDiagonal(void)
     /* Ambiguous diagonal (neither axis twice the other) stays vertical. */
     RigInit(&rig);
     rig.s.Inertia = 0;
-    Swipe(&rig, 0, -400, 300, 400, -300, 20);
+    Swipe(&rig, 0, -400, -300, 400, 300, 20);
     CHECK(rig.wheel > 0 && rig.pan == 0 && rig.buttons == 0,
           "ambiguous diagonal wheel %ld pan %ld buttons %02x",
           rig.wheel, rig.pan, rig.buttons);
